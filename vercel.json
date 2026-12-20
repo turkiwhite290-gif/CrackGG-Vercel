@@ -1,14 +1,4 @@
-{
-  "version": 2,
-  "functions": {
-    "api/index.js": {
-      "includeFiles": "{downloads/**,private/**,public/**}"
-    }
-  },
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/api/index.js"
-    }
-  ]
-}
+const express = require('express');
+const app = require('../server.js');
+
+module.exports = app;

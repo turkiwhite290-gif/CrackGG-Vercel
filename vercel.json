@@ -1,14 +1,14 @@
 {
   "version": 2,
   "functions": {
-    "server.js": {
+    "api/index.js": {
       "includeFiles": "{downloads/**,private/**,public/**}"
     }
   },
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "/server.js"
+      "destination": "/api/index"
     }
   ]
 }

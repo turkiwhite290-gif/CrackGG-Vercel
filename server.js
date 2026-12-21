@@ -633,4 +633,26 @@ app.post('/api/bot/tickets', needBot, async (req, res) => {
       optStr(req.body.user_id, 64),
       optStr(req.body.username, 64),
       optStr(req.body.discord_id, 32),
-      optStr
+      optStr(req.body.channel_id, 32),
+      subject
+    );
+  res.status(201).json({ id: Number(r.lastInsertRowid), status: 'open' });
+});
+
+app.get('/api/bot/tickets', needBot, async (req, res) => {
+  res.json({ rows: await db.prepare("SELECT * FROM tickets WHERE status='open' ORDER BY id DESC LIMIT 100").all() });
+});
+
+app.patch('/api/bot/tickets/:id/close', needBot, async (req, res) => {
+  const r = await db
+    .prepare("UPDATE tickets SET status='closed',closed_at=CURRENT_TIMESTAMP WHERE id=? AND status='open'")
+    .run(parseInt(req.params.id) || 0);
+  if (!r.changes) return res.status(404).json({ error: 'Ticket nie istnieje lub jest zamknięty.' });
+  res.json({ ok: true });
+});
+
+if (require.main === module) {
+  app.listen(PORT, () => console.log('CrackGG działa na http://localhost:' + PORT));
+}
+
+module.exports = app;

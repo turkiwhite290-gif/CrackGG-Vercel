@@ -13,7 +13,7 @@ Backend CrackGG został przeniesiony z SQLite na PostgreSQL (Neon). Express dzia
    - `FIVEM_INGEST_TOKEN` – losowy sekret używany przez zasób FiveM,
    - `CRACKGG_BOT_TOKEN` – osobny losowy sekret bota Discord,
    - opcjonalnie `PG_POOL_MAX=5`.
-4. Wdróż projekt z katalogu głównego repozytorium. Wszystkie ścieżki są kierowane do funkcji `api/index.js`, która uruchamia Express; tabele utworzą się automatycznie przy pierwszym żądaniu API.
+4. Wdróż projekt. Vercel obsłuży endpointy przez `api/index.js`; tabele utworzą się automatycznie.
 5. Lokalnie: `npm install`, skopiuj `.env.example` do `.env`, uzupełnij `DATABASE_URL` i uruchom `npm run setup -- TWOJE_SILNE_HASLO_ADMINA`, a następnie `npm run dev`.
 
 ## FiveM

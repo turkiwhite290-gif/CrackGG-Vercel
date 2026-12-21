@@ -352,26 +352,73 @@ app.get('/api/license', needUser, async (req, res) => {
 });
 
 app.post('/api/license/activate', actLimit, needUser, async (req, res) => {
-  const k = str(req.body.key).trim().toUpperCase();
-  if (!KEYRE.test(k)) return res.status(400).json({ error: 'Klucz ma format CRACKGG-XXXX-XXXX-XXXX-XXXX.' });
-  const l = await db.prepare('SELECT * FROM licenses WHERE key=?').get(k);
-  if (!l || l.status !== 'unused' || l.user_id) {
-    await audit(req.uid, 'license_activate_fail', req.ip);
-    return res.status(400).json({ error: 'Klucz jest nieprawidłowy, zablokowany lub został już użyty.' });
+  const k = str(req.body?.key).trim().toUpperCase().replace(/\s+/g, '');
+  if (!KEYRE.test(k)) {
+    return res.status(400).json({ error: 'Nieprawidłowy format klucza. Oczekiwany: CRACKGG-XXXX-XXXX-XXXX-XXXX.' });
   }
-  const u = await db.prepare('SELECT email FROM users WHERE id=?').get(req.uid);
-  if (l.assigned_email && l.assigned_email !== u.email) {
-    return res.status(403).json({ error: 'Ten klucz jest przypisany do innego konta.' });
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // Lock the row so two requests cannot activate the same key simultaneously.
+    const found = await client.query(
+      'SELECT id, type, duration_days, status, user_id, assigned_email FROM licenses WHERE upper(trim("key")) = $1 FOR UPDATE',
+      [k]
+    );
+    const license = found.rows[0];
+    if (!license) {
+      await client.query('ROLLBACK');
+      await audit(req.uid, 'license_activate_fail', req.ip);
+      return res.status(404).json({ error: 'Nie znaleziono takiego klucza. Sprawdź, czy został wygenerowany w tym samym panelu.' });
+    }
+    if (license.status !== 'unused' || license.user_id !== null) {
+      await client.query('ROLLBACK');
+      await audit(req.uid, 'license_activate_fail', req.ip);
+      return res.status(409).json({ error: 'Ten klucz został już użyty albo jest zablokowany.' });
+    }
+
+    const userResult = await client.query('SELECT email FROM users WHERE id = $1', [req.uid]);
+    const user = userResult.rows[0];
+    if (!user) {
+      await client.query('ROLLBACK');
+      return res.status(401).json({ error: 'Sesja użytkownika wygasła. Zaloguj się ponownie.' });
+    }
+    if (license.assigned_email && license.assigned_email.toLowerCase() !== user.email.toLowerCase()) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Ten klucz jest przypisany do innego adresu e-mail.' });
+    }
+
+    const updated = await client.query(
+      `UPDATE licenses
+       SET status = 'active', user_id = $1, activated_at = CURRENT_TIMESTAMP,
+           expires_at = CASE WHEN $2::integer IS NULL THEN NULL
+                             ELSE CURRENT_TIMESTAMP + ($2::integer * INTERVAL '1 day') END
+       WHERE id = $3 AND status = 'unused' AND user_id IS NULL
+       RETURNING id`,
+      [req.uid, license.duration_days, license.id]
+    );
+    if (updated.rowCount !== 1) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'Nie udało się aktywować klucza. Odśwież stronę i spróbuj ponownie.' });
+    }
+
+    await client.query(
+      'INSERT INTO license_events(license_id, action, detail) VALUES($1, $2, $3)',
+      [license.id, 'activated', 'Konto: ' + req.uid]
+    );
+    await client.query('COMMIT');
+    await audit(req.uid, 'license_activate', req.ip);
+
+    const current = await currentLicense(req.uid);
+    return res.json({ ok: true, current: pub(current) });
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch {}
+    console.error('License activation failed:', error);
+    return res.status(500).json({ error: 'Błąd serwera podczas aktywacji licencji. Sprawdź logi Vercel.' });
+  } finally {
+    client.release();
   }
-  const r = await db
-    .prepare(
-      "UPDATE licenses SET status='active', user_id=?, activated_at=CURRENT_TIMESTAMP, expires_at=CASE WHEN ? IS NULL THEN NULL ELSE CURRENT_TIMESTAMP + (? * INTERVAL '1 day') END WHERE id=? AND status='unused' AND user_id IS NULL"
-    )
-    .run(req.uid, l.duration_days, l.duration_days, l.id);
-  if (r.changes !== 1) return res.status(409).json({ error: 'Klucz został właśnie użyty.' });
-  await lev(l.id, 'activated', 'Konto: ' + req.uid);
-  await audit(req.uid, 'license_activate', req.ip);
-  res.json({ ok: true, current: pub(await currentLicense(req.uid)) });
 });
 
 app.get('/api/panel/overview', needUser, needLicense, async (req, res) => {

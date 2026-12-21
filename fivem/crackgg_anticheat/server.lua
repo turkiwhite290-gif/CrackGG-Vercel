@@ -95,4 +95,21 @@ AddEventHandler('playerDropped', function()
     CrackGG.Windows.client[src] = nil
 end)
 
+-- Validate required integration settings early; placeholder values are not usable.
+local function isPlaceholder(value)
+    if type(value) ~= 'string' or value == '' then return true end
+    local v = value:lower()
+    return v:find('wstaw', 1, true) ~= nil
+        or v:find('tutaj', 1, true) ~= nil
+        or v:find('placeholder', 1, true) ~= nil
+        or v:find('your_', 1, true) ~= nil
+end
+
+if isPlaceholder(Config.IngestToken) then
+    print('^1[CrackGG] BRAK TOKENU: ustaw Config.IngestToken zgodnie z FIVEM_INGEST_TOKEN w Vercel.^7')
+end
+if isPlaceholder(Config.LicenseKey) then
+    print('^1[CrackGG] BRAK LICENCJI: ustaw Config.LicenseKey na aktywny klucz CrackGG.^7')
+end
+
 print('^5[CrackGG]^7 Anticheat telemetry started. Tune thresholds for your server.')

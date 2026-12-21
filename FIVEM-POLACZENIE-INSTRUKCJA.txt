@@ -1,0 +1,29 @@
+CRACKGG — KONFIGURACJA POŁĄCZENIA FIVEM
+
+W przesłanym archiwum config.lua zawierał wartości przykładowe:
+- Config.IngestToken = 'WSTAW_TEN_SAM_TOKEN_CO_W_VERCEL'
+- Config.LicenseKey = 'TUTAJ_WKLEJ_SWÓJ_AKTYWNY_KLUCZ'
+
+To NIE są prawdziwe dane. Z takimi wartościami zasób nie połączy się poprawnie.
+
+1. Vercel → Project → Settings → Environment Variables:
+   FIVEM_INGEST_TOKEN
+   Skopiuj jego wartość lokalnie (nie wysyłaj jej nikomu).
+2. W fivem/crackgg_anticheat/config.lua wpisz tę samą wartość do Config.IngestToken.
+3. Wpisz swój AKTYWNY klucz licencji do Config.LicenseKey.
+4. Sprawdź, czy Config.ApiBase to https://www.crackgg.pl
+5. Wgraj folder crackgg_anticheat na serwer FiveM i w server.cfg dodaj:
+   ensure crackgg_anticheat
+6. Zrestartuj zasób. W konsoli powinno pojawić się:
+   [CrackGG] Heartbeat OK
+7. Otwórz panel na koncie, do którego przypisana jest ta sama aktywna licencja,
+   i odśwież Analytics.
+
+WAŻNE:
+- FIVEM_INGEST_TOKEN musi być identyczny w Vercel i config.lua.
+- Config.LicenseKey musi być aktywną licencją przypisaną do zalogowanego konta.
+- Po zmianie zmiennych w Vercel wykonaj Redeploy.
+- Nie publikuj tokenu ani klucza licencji.
+
+Kod API używa nagłówka X-FiveM-Token i endpointu /api/fivem/heartbeat.
+Po poprawnym heartbeat API zapisuje/aktualizuje serwer w tabeli servers.

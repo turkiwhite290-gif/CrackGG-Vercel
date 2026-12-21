@@ -2,7 +2,7 @@
 Config = {}
 
 Config.ApiBase = 'https://www.crackgg.pl'
-Config.IngestToken = 'cgg_fivem_9d7a3c81e5b24f60a2d9c8b7f13e6a45_77side_secure_2026'
+Config.IngestToken = 'WSTAW_TEN_SAM_TOKEN_CO_W_VERCEL'
 Config.LicenseKey = 'TUTAJ_WKLEJ_SWÓJ_AKTYWNY_KLUCZ'
 Config.ServerName = 'CrackGG FiveM'
 
